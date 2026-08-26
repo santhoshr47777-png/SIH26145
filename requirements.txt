@@ -1,5 +1,12 @@
+<<<<<<< HEAD
 pandas
 scapy
 scikit-learn
 joblib
+=======
+pandas
+scapy
+scikit-learn
+joblib
+>>>>>>> f61c83ab172799c6ab0239091cf18e92358f82b2
 pyinstaller
