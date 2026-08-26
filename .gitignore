@@ -1,0 +1,71 @@
+# =========================
+# Python
+# =========================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# =========================
+# IDE / editors
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# Build / EXE
+# =========================
+build/
+dist/
+*.spec
+
+# PyInstaller
+*.manifest
+*.toc
+warn-*.txt
+
+# =========================
+# Python packaging
+# =========================
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# =========================
+# Logs / temporary files
+# =========================
+*.log
+*.tmp
+*.temp
+*.bak
+
+# =========================
+# UniShield generated data
+# =========================
+
+# Live packet captures
+data/pcap/live/
+*.pcap
+*.pcapng
+
+# Generated alerts/results
+data/alerts/
+data/features/
+
+# Generated ML/runtime files
+data/ml/
+
+# Temporary datasets/results
+data/dataset/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
