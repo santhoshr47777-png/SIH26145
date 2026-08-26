@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-import tempfile
 
 import pandas as pd
 
@@ -14,6 +13,7 @@ from app.detectors.dns_tunnel import analyze_pcap
 from app.detectors.encrypted_traffic import analyze_pcap as analyze_encrypted
 from app.detectors.exfiltration import analyze_dataset as analyze_exfil
 from app.ml.predict import predict
+from app.advanced.engine import run_advanced_analysis
 
 
 def main():
@@ -61,194 +61,68 @@ def main():
     print(f"PCAP: {pcap}")
     print("=" * 70)
 
-    # ---------------------------------------------------------
-    # 1. Feature extraction
-    # ---------------------------------------------------------
-
     print()
     print("[1/7] Extracting flow features...")
-
-    features = build_features(
-        str(pcap)
-    )
-
+    features = build_features(str(pcap))
     feature_file = output / "features.csv"
-
-    features.to_csv(
-        feature_file,
-        index=False,
-    )
-
-    print(
-        f"Flows detected: {len(features)}"
-    )
-
-    # ---------------------------------------------------------
-    # 2. DDoS
-    # ---------------------------------------------------------
+    features.to_csv(feature_file, index=False)
+    print(f"Flows detected: {len(features)}")
 
     print()
     print("[2/7] Running DDoS detector...")
-
-    ddos = analyze_ddos(
-        str(feature_file)
-    )
-
-    ddos_file = output / "ddos.csv"
-
-    ddos.to_csv(
-        ddos_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # 3. Recon
-    # ---------------------------------------------------------
+    ddos = analyze_ddos(str(feature_file))
+    ddos.to_csv(output / "ddos.csv", index=False)
 
     print()
     print("[3/7] Running reconnaissance detector...")
-
-    recon = analyze_recon(
-        str(feature_file)
-    )
-
-    recon_file = output / "recon.csv"
-
-    recon.to_csv(
-        recon_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # 4. C2 Beaconing
-    # ---------------------------------------------------------
+    recon = analyze_recon(str(feature_file))
+    recon.to_csv(output / "recon.csv", index=False)
 
     print()
     print("[4/7] Running C2 beaconing detector...")
-
-    beacon = analyze_beacon(
-        str(feature_file)
-    )
-
-    beacon_file = output / "beacon.csv"
-
-    beacon.to_csv(
-        beacon_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # 5. DNS / DGA
-    # ---------------------------------------------------------
+    beacon = analyze_beacon(str(feature_file))
+    beacon.to_csv(output / "beacon.csv", index=False)
 
     print()
     print("[5/7] Running DNS/DGA detector...")
-
-    dns = analyze_pcap(
-        str(pcap)
-    )
-
-    dns_file = output / "dns.csv"
-
-    dns.to_csv(
-        dns_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # 6. Encrypted traffic
-    # ---------------------------------------------------------
+    dns = analyze_pcap(str(pcap))
+    dns.to_csv(output / "dns.csv", index=False)
 
     print()
     print("[6/7] Running encrypted-session detector...")
-
-    encrypted = analyze_encrypted(
-        str(pcap)
-    )
-
-    encrypted_file = output / "encrypted.csv"
-
-    encrypted.to_csv(
-        encrypted_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # 7. Exfiltration + ML
-    # ---------------------------------------------------------
+    encrypted = analyze_encrypted(str(pcap))
+    encrypted.to_csv(output / "encrypted.csv", index=False)
 
     print()
     print("[7/7] Running exfiltration and ML analysis...")
+    exfil = analyze_exfil(str(feature_file))
+    exfil.to_csv(output / "exfiltration.csv", index=False)
 
-    exfil = analyze_exfil(
-        str(feature_file)
-    )
+    ml = predict(args.model, str(feature_file))
+    ml.to_csv(output / "ml_predictions.csv", index=False)
 
-    exfil_file = output / "exfiltration.csv"
-
-    exfil.to_csv(
-        exfil_file,
-        index=False,
-    )
-
-    ml_file = output / "ml_predictions.csv"
-
-    ml = predict(
-        args.model,
-        str(feature_file),
-    )
-
-    ml.to_csv(
-        ml_file,
-        index=False,
-    )
-
-    # ---------------------------------------------------------
-    # Summary
-    # ---------------------------------------------------------
+    print()
+    print("[ADVANCED] Correlating alerts and building SOC intelligence...")
+    advanced = run_advanced_analysis(output)
+    advanced_summary = advanced["summary"]
 
     print()
     print("=" * 70)
     print("UniShield Analysis Complete")
     print("=" * 70)
-
-    print(
-        f"Flows analyzed       : {len(features)}"
-    )
-
-    print(
-        f"DDoS results         : {len(ddos)}"
-    )
-
-    print(
-        f"Recon results        : {len(recon)}"
-    )
-
-    print(
-        f"Beacon results       : {len(beacon)}"
-    )
-
-    print(
-        f"DNS queries          : {len(dns)}"
-    )
-
-    print(
-        f"Encrypted flows      : {len(encrypted)}"
-    )
-
-    print(
-        f"Exfiltration results : {len(exfil)}"
-    )
-
-    print(
-        f"ML predictions       : {len(ml)}"
-    )
-
-    print()
-    print(
-        f"Output directory: {output}"
-    )
-
+    print(f"Flows analyzed       : {len(features)}")
+    print(f"DDoS results         : {len(ddos)}")
+    print(f"Recon results        : {len(recon)}")
+    print(f"Beacon results       : {len(beacon)}")
+    print(f"DNS queries          : {len(dns)}")
+    print(f"Encrypted flows      : {len(encrypted)}")
+    print(f"Exfiltration results : {len(exfil)}")
+    print(f"ML predictions       : {len(ml)}")
+    print(f"Correlated incidents : {advanced_summary['incidents']}")
+    print(f"High/Critical        : {advanced_summary['high_or_critical']}")
+    print(f"Discovered assets    : {advanced_summary['assets']}")
+    print(f"Advanced output      : {advanced['output_dir']}")
+    print(f"Output directory     : {output}")
     print("=" * 70)
 
 
